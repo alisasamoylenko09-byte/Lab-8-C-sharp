@@ -3,110 +3,115 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
-using System.Windows.Forms;
-using System.Drawing;
 
-namespace Lab8_WinForms_Delivery
+// Лабораторна робота №8: Класи-колекції в C#
+// Варіант 5: Служба кур'єрської доставки (використання List<T> та роботи з файлами)
+namespace Lab8_Variant5_Delivery
 {
     // ==========================================
-    // ВЛАСНЕ ВИКЛЮЧЕННЯ
+    // ВЛАСНЕ ВИКЛЮЧЕННЯ (для перевірки введених даних)
     // ==========================================
-    public class ПомилкаДанихДоставки : Exception
+    public class InvalidDeliveryDataException : Exception
     {
-        public ПомилкаДанихДоставки(string message) : base(message) { }
+        public InvalidDeliveryDataException(string message) : base(message) { }
     }
 
     // ==========================================
-    // КЛАС "ДОСТАВКА"
+    // КЛАС "ДОСТАВКА" (Містить 5 полів різного типу)
     // ==========================================
-    public class ЗаписДоставки
+    public class DeliveryRecord
     {
-        private string номерПосилки;
-        private string одержувач;
-        private double вагаКг;
-        private decimal цінаГрн;
-        private bool експрес;
+        private string trackingNumber; // Номер посилки (рядок)
+        private string recipientName;  // Прізвище одержувача (рядок)
+        private double weightKg;       // Вага у кілограмах (дійсне число)
+        private decimal priceUah;      // Вартість доставки в грн (десяткове число)
+        private bool isExpress;        // Експрес-доставка (логічне значення)
 
-        public string НомерПосилки
+        // Властивості з інкапсуляцією та перевірками (виключеннями)
+        public string TrackingNumber
         {
-            get => номерПосилки;
+            get => trackingNumber;
             set
             {
                 if (string.IsNullOrWhiteSpace(value))
-                    throw new ПомилкаДанихДоставки("Номер посилки не може бути порожнім.");
-                номерПосилки = value.Trim();
+                    throw new InvalidDeliveryDataException("Номер посилки не може бути порожнім.");
+                trackingNumber = value.Trim();
             }
         }
 
-        public string Одержувач
+        public string RecipientName
         {
-            get => одержувач;
+            get => recipientName;
             set
             {
                 if (string.IsNullOrWhiteSpace(value))
-                    throw new ПомилкаДанихДоставки("Прізвище одержувача не може бути порожнім.");
-                одержувач = value.Trim();
+                    throw new InvalidDeliveryDataException("Прізвище одержувача не може бути порожнім.");
+                recipientName = value.Trim();
             }
         }
 
-        public double ВагаКг
+        public double WeightKg
         {
-            get => вагаКг;
+            get => weightKg;
             set
             {
                 if (value <= 0)
-                    throw new ПомилкаДанихДоставки("Вага посилки має бути більшою за 0.");
-                вагаКг = value;
+                    throw new InvalidDeliveryDataException("Вага посилки має бути більшою за 0.");
+                weightKg = value;
             }
         }
 
-        public decimal ЦінаГрн
+        public decimal PriceUah
         {
-            get => цінаГрн;
+            get => priceUah;
             set
             {
                 if (value < 0)
-                    throw new ПомилкаДанихДоставки("Вартість доставки не може бути від'ємною.");
-                цінаГрн = value;
+                    throw new InvalidDeliveryDataException("Вартість доставки не може бути від'ємною.");
+                priceUah = value;
             }
         }
 
-        public bool Експрес
+        public bool IsExpress
         {
-            get => експрес;
-            set => експрес = value;
+            get => isExpress;
+            set => isExpress = value;
         }
 
-        public ЗаписДоставки()
+        // Конструктор за замовчуванням
+        public DeliveryRecord()
         {
-            НомерПосилки = "TN-0000";
-            Одержувач = "Невідомо";
-            ВагаКг = 1.0;
-            ЦінаГрн = 100.0m;
-            Експрес = false;
+            TrackingNumber = "TN-0000";
+            RecipientName = "Невідомо";
+            WeightKg = 1.0;
+            PriceUah = 100.0m;
+            IsExpress = false;
         }
 
-        public ЗаписДоставки(string номерПосилки, string одержувач, double вагаКг, decimal цінаГрн, bool експрес)
+        // Конструктор з параметрами
+        public DeliveryRecord(string trackingNumber, string recipientName, double weightKg, decimal priceUah, bool isExpress)
         {
-            НомерПосилки = номерПосилки;
-            Одержувач = одержувач;
-            ВагаКг = вагаКг;
-            ЦінаГрн = цінаГрн;
-            Експрес = експрес;
+            TrackingNumber = trackingNumber;
+            RecipientName = recipientName;
+            WeightKg = weightKg;
+            PriceUah = priceUah;
+            IsExpress = isExpress;
         }
 
+        // Форматування для збереження у текстовий файл (через крапку з комою)
         public string ToFileString()
         {
-            return $"{НомерПосилки};{Одержувач};{ВагаКг};{ЦінаГрн};{Експрес}";
+            return $"{TrackingNumber};{RecipientName};{WeightKg};{PriceUah};{IsExpress}";
         }
 
-        public static ЗаписДоставки FromFileString(string line)
+        // Парсинг рядка з файлу у об'єкт DeliveryRecord
+        public static DeliveryRecord FromFileString(string line)
         {
             if (string.IsNullOrWhiteSpace(line)) return null;
             string[] parts = line.Split(';');
             if (parts.Length < 5) return null;
 
-            return new ЗаписДоставки(
+            return new DeliveryRecord(
                 parts[0],
                 parts[1],
                 double.Parse(parts[2]),
@@ -114,25 +119,26 @@ namespace Lab8_WinForms_Delivery
                 bool.Parse(parts[4])
             );
         }
+
+        // Виведення інформації у вигляді рядка таблиці
+        public void Passport()
+        {
+            string expressStr = IsExpress ? "Так" : "Ні";
+            Console.WriteLine($"| {TrackingNumber,-12} | {RecipientName,-16} | {WeightKg,-8:F1} | {PriceUah,-10:F2} | {expressStr,-8} |");
+        }
     }
 
     // ==========================================
-    // МЕНЕДЖЕР КОЛЕКЦІЇ (Робота з файлом)
+    // МЕНЕДЖЕР КОЛЕКЦІЇ (Робота з List<T> та файлом)
     // ==========================================
-    public class МенеджерДоставки
+    public class DeliveryManager
     {
         private readonly string filePath = "delivery_db.txt";
 
+        // Створення початкового файлу з 6 записами, якщо він відсутній
         public void EnsureFileExists()
         {
-            bool needWrite = true;
-            if (File.Exists(filePath))
-            {
-                string[] existingLines = File.ReadAllLines(filePath, Encoding.UTF8);
-                if (existingLines.Length >= 6) needWrite = false;
-            }
-
-            if (needWrite)
+            if (!File.Exists(filePath))
             {
                 using (StreamWriter sw = new StreamWriter(filePath, false, Encoding.UTF8))
                 {
@@ -146,21 +152,23 @@ namespace Lab8_WinForms_Delivery
             }
         }
 
-        public List<ЗаписДоставки> Load()
+        // Завантаження даних із файлу у List<T>
+        public List<DeliveryRecord> Load()
         {
             EnsureFileExists();
-            List<ЗаписДоставки> list = new List<ЗаписДоставки>();
+            List<DeliveryRecord> list = new List<DeliveryRecord>();
             string[] lines = File.ReadAllLines(filePath, Encoding.UTF8);
 
             foreach (string line in lines)
             {
-                ЗаписДоставки rec = ЗаписДоставки.FromFileString(line);
+                DeliveryRecord rec = DeliveryRecord.FromFileString(line);
                 if (rec != null) list.Add(rec);
             }
             return list;
         }
 
-        public void Save(List<ЗаписДоставки> list)
+        // Збереження колекції List<T> назад у файл
+        public void Save(List<DeliveryRecord> list)
         {
             using (StreamWriter sw = new StreamWriter(filePath, false, Encoding.UTF8))
             {
@@ -170,365 +178,173 @@ namespace Lab8_WinForms_Delivery
                 }
             }
         }
-    }
 
-    // ==========================================
-    // ДОДАТКОВЕ ВІКНО ДЛЯ ВВЕДЕННЯ/РЕДАГУВАННЯ ЗАПИСУ
-    // ==========================================
-    public class ФормаЗапису : Form
-    {
-        private TextBox txtTracking;
-        private TextBox txtRecipient;
-        private TextBox txtWeight;
-        private TextBox txtPrice;
-        private CheckBox chkExpress;
-        private Button btnOk;
-        private Button btnCancel;
-
-        public ЗаписДоставки Запис { get; private set; }
-
-        public ФормаЗапису(ЗаписДоставки existing = null)
+        // Виведення таблиці на екран
+        public void PrintTable(List<DeliveryRecord> list)
         {
-            Text = existing == null ? "Додати посилку" : "Редагувати посилку";
-            Width = 360;
-            Height = 290;
-            FormBorderStyle = FormBorderStyle.FixedDialog;
-            StartPosition = FormStartPosition.CenterParent;
-
-            BackColor = Color.FromArgb(232, 221, 209);
-            Font = new Font("Segoe UI", 10F, FontStyle.Regular);
-
-            Color textColor = Color.FromArgb(78, 52, 46);
-            Color inputBg = Color.FromArgb(252, 248, 243);
-
-            Label lbl1 = new Label() { Text = "Номер посилки:", Left = 20, Top = 20, Width = 120, ForeColor = textColor };
-            txtTracking = new TextBox() { Left = 150, Top = 20, Width = 170, BackColor = inputBg, ForeColor = textColor };
-
-            Label lbl2 = new Label() { Text = "Одержувач:", Left = 20, Top = 60, Width = 120, ForeColor = textColor };
-            txtRecipient = new TextBox() { Left = 150, Top = 60, Width = 170, BackColor = inputBg, ForeColor = textColor };
-
-            Label lbl3 = new Label() { Text = "Вага (кг):", Left = 20, Top = 100, Width = 120, ForeColor = textColor };
-            txtWeight = new TextBox() { Left = 150, Top = 100, Width = 170, BackColor = inputBg, ForeColor = textColor };
-
-            Label lbl4 = new Label() { Text = "Ціна (грн):", Left = 20, Top = 140, Width = 120, ForeColor = textColor };
-            txtPrice = new TextBox() { Left = 150, Top = 140, Width = 170, BackColor = inputBg, ForeColor = textColor };
-
-            chkExpress = new CheckBox() { Text = "Експрес-доставка", Left = 150, Top = 180, Width = 170, ForeColor = textColor, BackColor = Color.FromArgb(232, 221, 209) };
-
-            btnOk = new Button()
+            if (list.Count == 0)
             {
-                Text = "Зберегти",
-                Left = 90,
-                Top = 215,
-                Width = 110,
-                Height = 32,
-                BackColor = Color.FromArgb(111, 78, 55),
-                ForeColor = Color.White,
-                FlatStyle = FlatStyle.Flat
-            };
-            btnOk.FlatAppearance.BorderSize = 0;
-
-            btnCancel = new Button()
-            {
-                Text = "Скасувати",
-                Left = 210,
-                Top = 215,
-                Width = 110,
-                Height = 32,
-                BackColor = Color.FromArgb(195, 178, 163),
-                ForeColor = Color.FromArgb(78, 52, 46),
-                FlatStyle = FlatStyle.Flat
-            };
-            btnCancel.FlatAppearance.BorderSize = 0;
-            btnCancel.DialogResult = DialogResult.Cancel;
-
-            if (existing != null)
-            {
-                txtTracking.Text = existing.НомерПосилки;
-                txtRecipient.Text = existing.Одержувач;
-                txtWeight.Text = existing.ВагаКг.ToString();
-                txtPrice.Text = existing.ЦінаГрн.ToString();
-                chkExpress.Checked = existing.Експрес;
+                Console.WriteLine("Колекція порожня.");
+                return;
             }
 
-            btnOk.Click += (s, e) =>
+            Console.WriteLine(new string('-', 63));
+            Console.WriteLine($"| {"Трекінг",-12} | {"Одержувач",-16} | {"Вага(кг)",-8} | {"Ціна(грн)",-10} | {"Експрес",-8} |");
+            Console.WriteLine(new string('-', 63));
+            foreach (var r in list)
             {
-                try
-                {
-                    Запис = new ЗаписДоставки(
-                        txtTracking.Text,
-                        txtRecipient.Text,
-                        double.Parse(txtWeight.Text),
-                        decimal.Parse(txtPrice.Text),
-                        chkExpress.Checked
-                    );
-                    DialogResult = DialogResult.OK;
-                    Close();
-                }
-                catch (Exception ex)
-                {
-                    MessageBox.Show("Помилка в даних: " + ex.Message, "Попередження", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                }
-            };
+                r.Passport();
+            }
+            Console.WriteLine(new string('-', 63));
+        }
 
-            Controls.AddRange(new Control[] { lbl1, txtTracking, lbl2, txtRecipient, lbl3, txtWeight, lbl4, txtPrice, chkExpress, btnOk, btnCancel });
+        // Інтерактивне введення нового запису з клавіатури
+        public DeliveryRecord InputRecord()
+        {
+            try
+            {
+                Console.Write("Введіть номер посилки (напр. TN-2007): ");
+                string tr = Console.ReadLine().Trim();
+
+                Console.Write("Введіть прізвище одержувача: ");
+                string name = Console.ReadLine().Trim();
+
+                Console.Write("Введіть вагу (кг): ");
+                double w = double.Parse(Console.ReadLine());
+
+                Console.Write("Введіть вартість (грн): ");
+                decimal p = decimal.Parse(Console.ReadLine());
+
+                Console.Write("Чи експрес-доставка? (так/ні): ");
+                string expInput = Console.ReadLine().Trim().ToLower();
+                bool exp = (expInput == "так" || expInput == "1" || expInput == "true" || expInput == "yes");
+
+                return new DeliveryRecord(tr, name, w, p, exp);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("Помилка введення даних: " + ex.Message);
+                return null;
+            }
         }
     }
 
     // ==========================================
-    // ГОЛОВНА ФОРМА ДОДАТКУ (Form1)
+    // ГОЛОВНИЙ КЛАС ПРОГРАМИ З МЕНЮ
     // ==========================================
-    public partial class Form1 : Form
+    class Program
     {
-        private DataGridView dataGridView;
-        private Button btnAdd;
-        private Button btnEdit;
-        private Button btnDelete;
-        private ComboBox cmbSort;
-        private Button btnSort;
-        private Button btnRefresh;
-
-        private МенеджерДоставки менеджер = new МенеджерДоставки();
-        private List<ЗаписДоставки> доставки = new List<ЗаписДоставки>();
-
-        public Form1()
+        static void Main(string[] args)
         {
-            InitializeComponentCustom();
-            менеджер.EnsureFileExists();
-            LoadData();
-        }
+            Console.OutputEncoding = Encoding.UTF8;
+            Console.InputEncoding = Encoding.UTF8;
 
-        private void InitializeComponentCustom()
-        {
-            Text = "Old post office. Архів";
-            Width = 760;
-            Height = 450;
-            StartPosition = FormStartPosition.CenterScreen;
+            DeliveryManager manager = new DeliveryManager();
+            manager.EnsureFileExists();
 
-            BackColor = Color.FromArgb(232, 221, 209);
-            Font = new Font("Segoe UI", 10F, FontStyle.Regular);
+            bool isRunning = true;
 
-            Color textDark = Color.FromArgb(78, 52, 46);
-            Color coffeePrimary = Color.FromArgb(111, 78, 55);
-
-            // Таблиця
-            dataGridView = new DataGridView()
+            // Головний цикл меню (управління за допомогою натискання літер)
+            while (isRunning)
             {
-                Left = 20,
-                Top = 20,
-                Width = 530,
-                Height = 365,
-                AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill,
-                ReadOnly = true,
-                SelectionMode = DataGridViewSelectionMode.FullRowSelect,
-                BackgroundColor = Color.FromArgb(222, 209, 196),
-                GridColor = Color.FromArgb(205, 190, 175),
-                BorderStyle = BorderStyle.Fixed3D,
-                RowHeadersVisible = false
-            };
+                Console.Clear();
+                Console.WriteLine("=========================================================================");
+                Console.WriteLine("                          Old post office. Архів                         ");
+                Console.WriteLine("=========================================================================");
+                Console.WriteLine("[п] — Переглянути всі посилки з файлу");
+                Console.WriteLine("[д] — Додати новий запис");
+                Console.WriteLine("[р] — Редагувати запис");
+                Console.WriteLine("[в] — Видалити запис");
+                Console.WriteLine("[с] — Сортувати та вивести впорядковану інформацію");
+                Console.WriteLine("[х] — Вихід з програми");
+                Console.WriteLine("=========================================================================");
+                Console.Write("Ваш вибір: ");
 
-            // Дизайн шапки таблиці
-            dataGridView.ColumnHeadersDefaultCellStyle.BackColor = coffeePrimary;
-            dataGridView.ColumnHeadersDefaultCellStyle.ForeColor = Color.White;
-            dataGridView.ColumnHeadersDefaultCellStyle.SelectionBackColor = coffeePrimary;
-            dataGridView.ColumnHeadersDefaultCellStyle.SelectionForeColor = Color.White;
-            dataGridView.ColumnHeadersDefaultCellStyle.Font = new Font("Segoe UI", 10F, FontStyle.Bold);
-            dataGridView.EnableHeadersVisualStyles = false;
+                ConsoleKeyInfo keyInfo = Console.ReadKey();
+                Console.WriteLine();
 
-            // Рядки таблиці та кавове виділення
-            dataGridView.RowsDefaultCellStyle.BackColor = Color.FromArgb(252, 248, 243);
-            dataGridView.RowsDefaultCellStyle.ForeColor = textDark;
-            dataGridView.RowsDefaultCellStyle.SelectionBackColor = Color.FromArgb(141, 94, 69);
-            dataGridView.RowsDefaultCellStyle.SelectionForeColor = Color.FromArgb(255, 243, 230);
+                List<DeliveryRecord> deliveries = manager.Load();
+                char symbol = char.ToLower(keyInfo.KeyChar);
 
-            dataGridView.CellPainting += (s, e) =>
-            {
-                if (e.ColumnIndex == 4 && e.RowIndex >= 0)
+                switch (symbol)
                 {
-                    e.Paint(e.CellBounds, DataGridViewPaintParts.All & ~DataGridViewPaintParts.ContentForeground);
+                    case 'п': // Перегляд
+                        Console.WriteLine("\n--- СПИСОК ПОСИЛОК ---");
+                        manager.PrintTable(deliveries);
+                        break;
 
-                    bool isSelected = (e.State & DataGridViewElementStates.Selected) == DataGridViewElementStates.Selected;
-                    Color cellBg = isSelected ? Color.FromArgb(141, 94, 69) : Color.FromArgb(252, 248, 243);
-                    using (var bgBrush = new SolidBrush(cellBg))
-                    {
-                        e.Graphics.FillRectangle(bgBrush, e.CellBounds);
-                    }
-
-                    bool isChecked = false;
-                    if (e.Value != null && bool.TryParse(e.Value.ToString(), out bool val))
-                    {
-                        isChecked = val;
-                    }
-
-                    var boxRect = new Rectangle(e.CellBounds.X + (e.CellBounds.Width - 16) / 2, e.CellBounds.Y + (e.CellBounds.Height - 16) / 2, 16, 16);
-                    using (var boxBrush = new SolidBrush(isSelected ? Color.FromArgb(240, 225, 210) : Color.FromArgb(255, 255, 255)))
-                    {
-                        e.Graphics.FillRectangle(boxBrush, boxRect);
-                    }
-                    using (var pen = new Pen(isSelected ? Color.FromArgb(255, 243, 230) : Color.FromArgb(111, 78, 55), 2))
-                    {
-                        e.Graphics.DrawRectangle(pen, boxRect);
-                    }
-
-                    if (isChecked)
-                    {
-                        using (var checkPen = new Pen(isSelected ? Color.FromArgb(255, 243, 230) : Color.FromArgb(111, 78, 55), 2))
+                    case 'д': // Додавання
+                        Console.WriteLine("\n--- ДОДАВАННЯ НОВОГО ЗАПИСУ ---");
+                        DeliveryRecord newRec = manager.InputRecord();
+                        if (newRec != null)
                         {
-                            e.Graphics.DrawLine(checkPen, boxRect.X + 3, boxRect.Y + 8, boxRect.X + 7, boxRect.Y + 12);
-                            e.Graphics.DrawLine(checkPen, boxRect.X + 7, boxRect.Y + 12, boxRect.X + 13, boxRect.Y + 4);
+                            deliveries.Add(newRec); // Використання методу Add згідно з вимогою
+                            manager.Save(deliveries);
+                            Console.WriteLine("Запис успішно додано!");
                         }
-                    }
+                        break;
 
-                    e.Handled = true;
+                    case 'р': // Редагування
+                        Console.WriteLine("\n--- РЕДАГУВАННЯ ЗАПИСУ ---");
+                        manager.PrintTable(deliveries);
+                        Console.Write($"Введіть номер запису для редагування (1 - {deliveries.Count}): ");
+                        if (int.TryParse(Console.ReadLine(), out int editIdx) && editIdx >= 1 && editIdx <= deliveries.Count)
+                        {
+                            Console.WriteLine("Введіть нові дані:");
+                            DeliveryRecord updatedRec = manager.InputRecord();
+                            if (updatedRec != null)
+                            {
+                                deliveries[editIdx - 1] = updatedRec;
+                                manager.Save(deliveries);
+                                Console.WriteLine("Запис успішно оновлено!");
+                            }
+                        }
+                        else
+                        {
+                            Console.WriteLine("Невірний номер запису.");
+                        }
+                        break;
+
+                    case 'в': // Видалення
+                        Console.WriteLine("\n--- ВИДАЛЕННЯ ЗАПИСУ ---");
+                        manager.PrintTable(deliveries);
+                        Console.Write($"Введіть номер запису для видалення (1 - {deliveries.Count}): ");
+                        if (int.TryParse(Console.ReadLine(), out int delIdx) && delIdx >= 1 && delIdx <= deliveries.Count)
+                        {
+                            deliveries.RemoveAt(delIdx - 1); // Використання методів видалення
+                            manager.Save(deliveries);
+                            Console.WriteLine("Запис успішно видалено!");
+                        }
+                        else
+                        {
+                            Console.WriteLine("Невірний номер запису.");
+                        }
+                        break;
+
+                    case 'с': // Сортування
+                        Console.WriteLine("\n--- СОРТУВАННЯ ІНФОРМАЦІЇ ---");
+                        deliveries.Sort((x, y) => x.PriceUah.CompareTo(y.PriceUah));
+                        Console.WriteLine("Список відсортовано за вартістю (зростання):");
+                        manager.PrintTable(deliveries);
+                        break;
+
+                    case 'х': // Вихід за літерою "х"
+                    case 'x': // Підтримка латинської х на випадок розкладки
+                        isRunning = false;
+                        Console.WriteLine("Програму завершено. До побачення!");
+                        break;
+
+                    default:
+                        Console.WriteLine("Невідома клавіша! Виберіть пункт з меню.");
+                        break;
                 }
-            };
 
-            Button CreateCoffeeButton(string text, int top)
-            {
-                var btn = new Button()
+                if (isRunning)
                 {
-                    Text = text,
-                    Left = 570,
-                    Top = top,
-                    Width = 145,
-                    Height = 36,
-                    BackColor = coffeePrimary,
-                    ForeColor = Color.White,
-                    FlatStyle = FlatStyle.Flat,
-                    Font = new Font("Segoe UI", 9.5F, FontStyle.Bold)
-                };
-                btn.FlatAppearance.BorderSize = 0;
-                return btn;
-            }
-
-            btnAdd = CreateCoffeeButton("Додати", 20);
-            btnEdit = CreateCoffeeButton("Редагувати", 68);
-            btnDelete = CreateCoffeeButton("Видалити", 116);
-
-            Label lblSort = new Label() { Text = "Сортування за:", Left = 570, Top = 175, Width = 145, ForeColor = textDark, Font = new Font("Segoe UI", 9.5F, FontStyle.Bold) };
-
-            cmbSort = new ComboBox()
-            {
-                Left = 570,
-                Top = 200,
-                Width = 145,
-                DropDownStyle = ComboBoxStyle.DropDownList,
-                BackColor = Color.FromArgb(252, 248, 243),
-                ForeColor = textDark
-            };
-            cmbSort.Items.AddRange(new string[] { "За вартістю", "За вагою", "За одержувачем" });
-            cmbSort.SelectedIndex = 0;
-
-            btnSort = CreateCoffeeButton("Сортувати", 238);
-            btnRefresh = CreateCoffeeButton("Оновити список", 286);
-            btnRefresh.BackColor = Color.FromArgb(141, 110, 99);
-
-            btnAdd.Click += BtnAdd_Click;
-            btnEdit.Click += BtnEdit_Click;
-            btnDelete.Click += BtnDelete_Click;
-            btnSort.Click += BtnSort_Click;
-            btnRefresh.Click += (s, e) => LoadData();
-
-            Controls.AddRange(new Control[] { dataGridView, btnAdd, btnEdit, btnDelete, lblSort, cmbSort, btnSort, btnRefresh });
-        }
-
-        private void LoadData()
-        {
-            доставки = менеджер.Load();
-            RefreshGrid();
-        }
-
-        private void RefreshGrid()
-        {
-            dataGridView.DataSource = null;
-            dataGridView.DataSource = доставки;
-
-            if (dataGridView.Columns.Count >= 5)
-            {
-                dataGridView.Columns["НомерПосилки"].HeaderText = "Номер";
-                dataGridView.Columns["Одержувач"].HeaderText = "Одержувач";
-                dataGridView.Columns["ВагаКг"].HeaderText = "Вага (кг)";
-                dataGridView.Columns["ЦінаГрн"].HeaderText = "Ціна (грн)";
-                dataGridView.Columns["Експрес"].HeaderText = "Експрес";
-            }
-        }
-
-        private void BtnAdd_Click(object sender, EventArgs e)
-        {
-            using (var form = new ФормаЗапису())
-            {
-                if (form.ShowDialog() == DialogResult.OK && form.Запис != null)
-                {
-                    доставки.Add(form.Запис);
-                    менеджер.Save(доставки);
-                    RefreshGrid();
+                    Console.WriteLine("\nНатисніть будь-яку клавішу, щоб продовжити...");
+                    Console.ReadKey();
                 }
             }
-        }
-
-        private void BtnEdit_Click(object sender, EventArgs e)
-        {
-            if (dataGridView.SelectedRows.Count > 0)
-            {
-                int index = dataGridView.SelectedRows[0].Index;
-                var selectedRec = доставки[index];
-
-                using (var form = new ФормаЗапису(selectedRec))
-                {
-                    if (form.ShowDialog() == DialogResult.OK && form.Запис != null)
-                    {
-                        доставки[index] = form.Запис;
-                        менеджер.Save(доставки);
-                        RefreshGrid();
-                    }
-                }
-            }
-            else
-            {
-                MessageBox.Show("Будь ласка, виберіть рядок для редагування.", "Увага", MessageBoxButtons.OK, MessageBoxIcon.Information);
-            }
-        }
-
-        private void BtnDelete_Click(object sender, EventArgs e)
-        {
-            if (dataGridView.SelectedRows.Count > 0)
-            {
-                int index = dataGridView.SelectedRows[0].Index;
-                доставки.RemoveAt(index);
-                менеджер.Save(доставки);
-                RefreshGrid();
-            }
-            else
-            {
-                MessageBox.Show("Будь ласка, виберіть рядок для видалення.", "Увага", MessageBoxButtons.OK, MessageBoxIcon.Information);
-            }
-        }
-
-        private void BtnSort_Click(object sender, EventArgs e)
-        {
-            int sortIndex = cmbSort.SelectedIndex;
-            if (sortIndex == 0)
-                доставки.Sort((x, y) => x.ЦінаГрн.CompareTo(y.ЦінаГрн));
-            else if (sortIndex == 1)
-                доставки.Sort((x, y) => x.ВагаКг.CompareTo(y.ВагаКг));
-            else if (sortIndex == 2)
-                доставки.Sort((x, y) => string.Compare(x.Одержувач, y.Одержувач));
-
-            RefreshGrid();
-        }
-    }
-
-    // ==========================================
-    // ГОЛОВНА ТОЧКА ВХОДУ (МЕТОД MAIN)
-    // ==========================================
-    static class Program
-    {
-        [STAThread]
-        static void Main()
-        {
-            Application.EnableVisualStyles();
-            Application.SetCompatibleTextRenderingDefault(false);
-            Application.Run(new Form1());
         }
     }
 }
